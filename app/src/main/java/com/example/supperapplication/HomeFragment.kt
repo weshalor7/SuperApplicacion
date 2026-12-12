@@ -14,11 +14,18 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 
+/**
+ * Fragment principal que mostra la llista de productes mitjançant un [RecyclerView]
+ * i permet gestionar-los (afegir, eliminar, editar i filtrar) a través de [ProductosViewModel].
+ */
 class HomeFragment : Fragment() {
+
+    private val viewModel: ProductosViewModel by activityViewModels()
 
     private lateinit var btnMercadona: Button
     private lateinit var btnCarrefour: Button
@@ -26,24 +33,27 @@ class HomeFragment : Fragment() {
     private lateinit var productoAdapter: ProductoAdapter
     private lateinit var recyclerView: RecyclerView
 
-    // Launcher para recibir los datos modificados desde EditItemActivity
+    private var supermercadoActual: String = "Tots"
+
+    // Launcher preparat perquè EditItemActivity retorni el producte modificat
     private val editItemLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK && result.data != null) {
             val data = result.data!!
-            val position = data.getIntExtra("EXTRA_POSITION", -1)
+            val id = data.getIntExtra("EXTRA_ID", -1)
             val nombre = data.getStringExtra("EXTRA_NOMBRE") ?: ""
             val precio = data.getStringExtra("EXTRA_PRECIO") ?: ""
             val proteinas = data.getStringExtra("EXTRA_PROTEINAS") ?: ""
             val calorias = data.getStringExtra("EXTRA_CALORIAS") ?: ""
+            val supermercado = data.getStringExtra("EXTRA_SUPERMERCADO") ?: "Carrefour"
 
-            if (position != -1) {
-                val productoActualizado = Producto(nombre, precio, proteinas, calorias)
-                productoAdapter.actualizarProducto(position, productoActualizado)
+            if (id != -1) {
+                val actualizado = Producto(id, nombre, precio, proteinas, calorias, supermercado)
+                viewModel.actualitzarProducte(actualizado)
                 Toast.makeText(
                     requireContext(),
-                    getString(R.string.msg_producto_actualizado, nombre),
+                    getString(R.string.msg_producte_actualitzat, nombre),
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -51,7 +61,8 @@ class HomeFragment : Fragment() {
     }
 
     override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
+        inflater: LayoutInflater,
+        container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
         return inflater.inflate(R.layout.activity_home_list, container, false)
@@ -60,29 +71,65 @@ class HomeFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        // 1. Botones de supermercado
+        // 1. Configurar RecyclerView i Adapter primer per evitar errors d'inicialització
+        recyclerView = view.findViewById(R.id.rvListaProductos)
+        recyclerView.layoutManager = LinearLayoutManager(requireContext())
+
+        productoAdapter = ProductoAdapter(
+            onEditarClick = { producto ->
+                val intent = Intent(requireContext(), EditItemActivity::class.java).apply {
+                    putExtra("EXTRA_ID", producto.id)
+                    putExtra("EXTRA_NOMBRE", producto.nombre)
+                    putExtra("EXTRA_PRECIO", producto.precio)
+                    putExtra("EXTRA_PROTEINAS", producto.proteinas)
+                    putExtra("EXTRA_CALORIAS", producto.calorias)
+                    putExtra("EXTRA_SUPERMERCADO", producto.supermercado)
+                }
+                editItemLauncher.launch(intent)
+            },
+            onEliminarClick = { producto ->
+                viewModel.eliminarProducte(producto.id)
+                Toast.makeText(
+                    requireContext(),
+                    getString(R.string.msg_producte_eliminat, producto.nombre),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        )
+        recyclerView.adapter = productoAdapter
+
+        // 2. Observar els canvis de la llista des del ViewModel
+        viewModel.productos.observe(viewLifecycleOwner) { listaFiltrada ->
+            productoAdapter.setProductos(listaFiltrada)
+        }
+
+        // 3. Botons de supermercat (si es torna a prémer el mateix, mostra "Tots")
         btnMercadona = view.findViewById(R.id.btnMercadona)
         btnCarrefour = view.findViewById(R.id.btnCarrefour)
         btnLidl = view.findViewById(R.id.btnLidl)
 
-        seleccionarSupermercado("Carrefour")
+        actualizarEstilosSupermercado("Tots")
 
-        btnMercadona.setOnClickListener { seleccionarSupermercado("Mercadona") }
-        btnCarrefour.setOnClickListener { seleccionarSupermercado("Carrefour") }
-        btnLidl.setOnClickListener { seleccionarSupermercado("Lidl") }
+        btnMercadona.setOnClickListener { alternarSupermercado("Mercadona") }
+        btnCarrefour.setOnClickListener { alternarSupermercado("Carrefour") }
+        btnLidl.setOnClickListener { alternarSupermercado("Lidl") }
 
-        // 2. Sliders dinámicos
+        // 4. Sliders dinàmics de proteïna i calories connectats al filtre del ViewModel
         val tvProteina = view.findViewById<TextView>(R.id.tvProteina)
         val sbProteina = view.findViewById<SeekBar>(R.id.sbProteina)
         val tvCalorias = view.findViewById<TextView>(R.id.tvCalorias)
         val sbCalorias = view.findViewById<SeekBar>(R.id.sbCalorias)
 
+        // Inicialitzem el SeekBar de proteïna a 0 (mínim) i el de calories a 1000 (màxim)
+        sbProteina.progress = 0
+        sbCalorias.progress = 1000
         tvProteina.text = getString(R.string.formato_slider_proteina, sbProteina.progress)
         tvCalorias.text = getString(R.string.formato_slider_calorias, sbCalorias.progress)
 
         sbProteina.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 tvProteina.text = getString(R.string.formato_slider_proteina, progress)
+                viewModel.actualitzarFiltres(proteinaMin = progress)
             }
             override fun onStartTrackingTouch(seekBar: SeekBar?) {}
             override fun onStopTrackingTouch(seekBar: SeekBar?) {}
@@ -91,49 +138,38 @@ class HomeFragment : Fragment() {
         sbCalorias.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 tvCalorias.text = getString(R.string.formato_slider_calorias, progress)
+                viewModel.actualitzarFiltres(caloriesMax = progress)
             }
             override fun onStartTrackingTouch(seekBar: SeekBar?) {}
             override fun onStopTrackingTouch(seekBar: SeekBar?) {}
         })
 
-        // 3. Lista MUTABLE de datos de prueba y RecyclerView conectado a EditItemActivity
-        val productosDePrueba = mutableListOf(
-            Producto("Pit de pollastre + Arròs integral", "1,38 €", "35g", "403"),
-            Producto("Salmó a la planxa + Patata", "3,20 €", "28g", "480"),
-            Producto("Iogurt proteic + Civada", "1,15 €", "20g", "250"),
-            Producto("Truita de clares + Tonyina", "1,90 €", "32g", "290")
-        )
-
-        recyclerView = view.findViewById(R.id.rvListaProductos)
-        recyclerView.layoutManager = LinearLayoutManager(requireContext())
-
-        productoAdapter = ProductoAdapter(productosDePrueba) { producto, position ->
-            val intent = Intent(requireContext(), EditItemActivity::class.java).apply {
-                putExtra("EXTRA_POSITION", position)
-                putExtra("EXTRA_NOMBRE", producto.nombre)
-                putExtra("EXTRA_PRECIO", producto.precio)
-                putExtra("EXTRA_PROTEINAS", producto.proteinas)
-                putExtra("EXTRA_CALORIAS", producto.calorias)
-            }
-            editItemLauncher.launch(intent)
-        }
-        recyclerView.adapter = productoAdapter
-
-        // 4. Evento AFEGIR en el botón flotante +
+        // 5. Botó flotant (+) per afegir un nou producte a la llista
         val fabAfegir = view.findViewById<FloatingActionButton>(R.id.fabAfegirProducte)
         fabAfegir.setOnClickListener {
-            val nuevoProducto = Producto("Nou producte proteic", "2,50 €", "30g", "350")
-            productoAdapter.agregarProducto(nuevoProducto)
-            recyclerView.scrollToPosition(productoAdapter.itemCount - 1)
+            val superNou = if (supermercadoActual == "Tots") "Carrefour" else supermercadoActual
+            viewModel.afegirProducte(
+                nombre = "Nou producte proteic",
+                precio = "2,50 €",
+                proteinas = "30g",
+                calorias = "350",
+                supermercado = superNou
+            )
             Toast.makeText(
                 requireContext(),
-                getString(R.string.msg_producto_afegit),
+                getString(R.string.msg_producte_afegit),
                 Toast.LENGTH_SHORT
             ).show()
         }
     }
 
-    private fun seleccionarSupermercado(supermercado: String) {
+    private fun alternarSupermercado(supermercado: String) {
+        supermercadoActual = if (supermercadoActual == supermercado) "Tots" else supermercado
+        actualizarEstilosSupermercado(supermercadoActual)
+        viewModel.actualitzarFiltres(supermercat = supermercadoActual)
+    }
+
+    private fun actualizarEstilosSupermercado(supermercado: String) {
         val verdeActivo = ContextCompat.getColor(requireContext(), R.color.verde_macrosuper)
         val tarjetaInactiva = ContextCompat.getColor(requireContext(), R.color.fondo_tarjeta)
         val textoOscuro = ContextCompat.getColor(requireContext(), R.color.fondo_oscuro)

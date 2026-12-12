@@ -87,4 +87,21 @@
     <string name="guardar_canvis">Guardar canvis</string>
     <string name="cancel_lar">Cancel·lar</string>
 
+    <!-- Errors de validació Login i Registre -->
+    <string name="err_username_buit">El nom d\'usuari no pot estar buit</string>
+    <string name="err_email_buit">El correu no pot estar buit</string>
+    <string name="err_email_invalid">Format de correu invàlid</string>
+    <string name="err_pass_curta">La contrasenya ha de tenir mínim 6 caràcters</string>
+    <string name="err_pass_repetir">Repeteix la contrasenya</string>
+    <string name="err_pass_no_coincideix">Les contrasenyes no coincideixen</string>
+    <string name="err_credencials_incorrectes">Correu o contrasenya incorrectes</string>
+    <string name="msg_registre_ok">Registre completat! Ara inicia sessió</string>
+    <string name="msg_login_ok">Sessió iniciada correctament</string>
+
+    <string name="msg_producte_afegit">Producte afegit a la llista</string>
+    <string name="msg_producte_eliminat">Producte eliminat: %1$s</string>
+    <string name="msg_producte_actualitzat">Producte actualitzat: %1$s</string>
+
+
+
 </resources>

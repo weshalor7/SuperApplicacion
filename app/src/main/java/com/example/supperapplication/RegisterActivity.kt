@@ -1,6 +1,6 @@
 package com.example.supperapplication
 
-import android.content.Intent
+import android.content.Context
 import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
@@ -11,6 +11,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
+/**
+ * Pantalla de registre d'usuari. Desa les credencials en [android.content.SharedPreferences]
+ * i torna a [LoginActivity] un cop completat el registre.
+ */
 class RegisterActivity : AppCompatActivity() {
 
     private val viewModel: RegisterViewModel by viewModels()
@@ -18,7 +22,7 @@ class RegisterActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContentView(R.layout.activity_register2) // Cambia a activity_register si ese es tu XML
+        setContentView(R.layout.activity_register2) // Comprova si layout es activity_register o activity_register2
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -32,38 +36,32 @@ class RegisterActivity : AppCompatActivity() {
         val etConfirmPassword = findViewById<EditText>(R.id.etRegConfirmPassword)
         val btnRegister = findViewById<Button>(R.id.btnRegisterSubmit)
 
-        viewModel.errorUsername.observe(this) { error ->
-            etUser.error = error
-        }
-
-        viewModel.errorEmail.observe(this) { error ->
-            etEmail.error = error
-        }
-
-        viewModel.errorPassword.observe(this) { error ->
-            etPassword.error = error
-        }
-
-        viewModel.errorConfirmPassword.observe(this) { error ->
-            etConfirmPassword.error = error
-        }
+        viewModel.errorUsername.observe(this) { error -> etUser.error = error }
+        viewModel.errorEmail.observe(this) { error -> etEmail.error = error }
+        viewModel.errorPassword.observe(this) { error -> etPassword.error = error }
+        viewModel.errorConfirmPassword.observe(this) { error -> etConfirmPassword.error = error }
 
         viewModel.registroExitoso.observe(this) { esValido ->
             if (esValido) {
-                Toast.makeText(this, "Registre completat correctament!", Toast.LENGTH_SHORT).show()
-                val intent = Intent(this, MainActivity::class.java)
-                startActivity(intent)
-                finish()
+                val prefs = getSharedPreferences("MacroSuperPrefs", Context.MODE_PRIVATE)
+                prefs.edit()
+                    .putString("USER_NAME", etUser.text.toString().trim())
+                    .putString("USER_EMAIL", etEmail.text.toString().trim())
+                    .putString("USER_PASS", etPassword.text.toString())
+                    .apply()
+
+                Toast.makeText(this, getString(R.string.msg_registre_ok), Toast.LENGTH_SHORT).show()
+                finish() // Vuelve atrás a LoginActivity
             }
         }
 
         btnRegister.setOnClickListener {
-            val username = etUser.text.toString().trim()
-            val email = etEmail.text.toString().trim()
-            val password = etPassword.text.toString()
-            val confirmPassword = etConfirmPassword.text.toString()
-
-            viewModel.validarRegistro(username, email, password, confirmPassword)
+            viewModel.validarRegistro(
+                etUser.text.toString().trim(),
+                etEmail.text.toString().trim(),
+                etPassword.text.toString(),
+                etConfirmPassword.text.toString()
+            )
         }
     }
 }

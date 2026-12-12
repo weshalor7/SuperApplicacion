@@ -5,14 +5,26 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
-import android.widget.Toast
 import androidx.recyclerview.widget.RecyclerView
 
+/**
+ * Adaptador del [RecyclerView] encarregat de vincular la llista de [Producto]
+ * amb les targetes visuals (`item_producto.xml`) i delegar els esdeveniments de clic.
+ *
+ * @property onEditarClick Callback executat quan l'usuari prem el botó d'editar un producte.
+ * @property onEliminarClick Callback executat quan l'usuari prem el botó d'eliminar un producte.
+ */
 class ProductoAdapter(
-    private val listaProductos: MutableList<Producto>,
-    private val onEditarClick: (Producto, Int) -> Unit
+    private val onEditarClick: (Producto) -> Unit,
+    private val onEliminarClick: (Producto) -> Unit
 ) : RecyclerView.Adapter<ProductoAdapter.ProductoViewHolder>() {
 
+    private var listaProductos: List<Producto> = emptyList()
+
+    /**
+     * ViewHolder que manté les referències a les vistes de cada targeta de producte
+     * per evitar crides repetides a `findViewById`.
+     */
     class ProductoViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val tvNombre: TextView = view.findViewById(R.id.tvNombreProducto)
         val tvPrecio: TextView = view.findViewById(R.id.tvPrecioProducto)
@@ -20,6 +32,14 @@ class ProductoAdapter(
         val tvCalorias: TextView = view.findViewById(R.id.tvCaloriasProducto)
         val btnEditar: Button = view.findViewById(R.id.btnEditarProducto)
         val btnBorrar: Button = view.findViewById(R.id.btnBorrarProducto)
+    }
+
+    /**
+     * Actualitza la llista de productes mostrada al RecyclerView i notifica els canvis.
+     */
+    fun setProductos(nuevosProductos: List<Producto>) {
+        listaProductos = nuevosProductos
+        notifyDataSetChanged()
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ProductoViewHolder {
@@ -37,46 +57,17 @@ class ProductoAdapter(
         holder.tvProteinas.text = context.getString(R.string.formato_proteina, producto.proteinas)
         holder.tvCalorias.text = context.getString(R.string.formato_calorias, producto.calorias)
 
-        // Etiquetado accesible dinámico para TalkBack
         holder.btnEditar.contentDescription = context.getString(R.string.desc_editar_producto, producto.nombre)
         holder.btnBorrar.contentDescription = context.getString(R.string.desc_borrar_producto, producto.nombre)
 
-        // Evento MODIFICAR: delega al Fragment para abrir EditItemActivity con ActivityResultLauncher
         holder.btnEditar.setOnClickListener {
-            val posActual = holder.adapterPosition
-            if (posActual != RecyclerView.NO_POSITION) {
-                onEditarClick(listaProductos[posActual], posActual)
-            }
+            onEditarClick(producto)
         }
 
-        // Evento ELIMINAR: borra de verdad de la lista mutable
         holder.btnBorrar.setOnClickListener {
-            val posActual = holder.adapterPosition
-            if (posActual != RecyclerView.NO_POSITION) {
-                val nombreBorrado = listaProductos[posActual].nombre
-                eliminarProducto(posActual)
-                Toast.makeText(context, context.getString(R.string.msg_producto_eliminado, nombreBorrado), Toast.LENGTH_SHORT).show()
-            }
+            onEliminarClick(producto)
         }
     }
 
     override fun getItemCount(): Int = listaProductos.size
-
-    fun eliminarProducto(position: Int) {
-        listaProductos.removeAt(position)
-        notifyItemRemoved(position)
-        notifyItemRangeChanged(position, listaProductos.size)
-    }
-
-    fun actualizarProducto(position: Int, productoActualizado: Producto) {
-        if (position in listaProductos.indices) {
-            listaProductos[position] = productoActualizado
-            notifyItemChanged(position)
-        }
-    }
-
-    fun agregarProducto(nuevoProducto: Producto) {
-        listaProductos.add(nuevoProducto)
-        notifyItemInserted(listaProductos.size - 1)
-    }
 }
