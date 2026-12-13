@@ -69,6 +69,7 @@ class HomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        viewModel = androidx.lifecycle.ViewModelProvider(requireActivity())[ProductosViewModel::class.java]
 
         // 1. Configurar RecyclerView i Adapter primer per evitar errors d'inicialització
         recyclerView = view.findViewById(R.id.rvListaProductos)
