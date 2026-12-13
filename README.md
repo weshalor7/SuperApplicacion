@@ -71,7 +71,7 @@ Aplicación Android desarrollada en Kotlin bajo arquitectura **MVVM** para gesti
 
 ---
 
-## Arquitectura y Clases Principales (489-RA2)
+## Arquitectura y Clases Principales
 
 ### 1. `ProductoAdapter` y `ProductoViewHolder`
 - **`ProductoAdapter`**: Extiende de `RecyclerView.Adapter<ProductoViewHolder>()` y conecta la lista observable de productos con el `RecyclerView`:
@@ -87,7 +87,7 @@ Aplicación Android desarrollada en Kotlin bajo arquitectura **MVVM** para gesti
   - Expone un `LiveData<List<Producto>>` (`productos`) observado por `HomeFragment` para actualizar el `RecyclerView` automáticamente tras cualquier operación (`afegirProducte`, `actualitzarProducte`, `eliminarProducte` o cambio de filtros).
 - **`EditItemActivity`**: Recibe los atributos del producto seleccionado mediante `Intent` (`EXTRA_ID`, `EXTRA_NOMBRE`, `EXTRA_PRECIO`, `EXTRA_PROTEINAS`, `EXTRA_CALORIAS`, `EXTRA_SUPERMERCADO`), precarga los campos en el formulario (incluyendo el selector `Spinner` de supermercado) y devuelve los datos actualizados mediante `ActivityResultContracts.StartActivityForResult()`.
 
-### 3. Lógica de Filtros Multicriterio (489-RA2)
+### 3. Lógica de Filtros Multicriterio 
 El filtrado dinámico combina **cuatro criterios simultáneos** evaluados mediante conjunción lógica (`&&`) sobre `llistaCompleta` dentro de `aplicarFiltres()`:
 1. **Búsqueda por texto (`SearchView`)**: Filtra por coincidencia parcial en el nombre del producto ignorando mayúsculas y minúsculas (`contains(filtreText, ignoreCase = true)`).
 2. **Filtro por supermercado (`Button`)**: Permite filtrar por *Mercadona*, *Carrefour*, *Lidl* o mostrar *Tots* al pulsar de nuevo el botón activo.
@@ -98,7 +98,7 @@ Cada interacción en cualquiera de los controles actualiza su variable de estado
 
 ---
 
-## Accesibilidad y Usabilidad (1708-RA3)
+## Accesibilidad y Usabilidad 
 - **Descripciones dinámicas (`contentDescription`)**: En `onBindViewHolder()` se asignan descripciones parametrizadas desde `strings.xml` (`%1$s`) a los botones de edición y borrado de cada tarjeta (indicando el nombre exacto del producto) y al botón flotante de añadir (`+`), mejorando la compatibilidad con lectores de pantalla como **TalkBack**.
 - **Áreas táctiles mínimas de `48dp`**: Todos los botones, campos de edición (`EditText`), selectores (`Spinner`), barras de búsqueda (`SearchView`) y controles deslizantes (`SeekBar`) definen `android:minHeight="48dp"` (y `android:minWidth="48dp"` en botones de acción) para facilitar la interacción táctil.
 - **Centralización de textos en `strings.xml`**: Todos los literales de interfaz, etiquetas, sugerencias (*hints*) y mensajes de error/confirmación están definidos en `res/values/strings.xml`, evitando textos escritos directamente en código o XML.
