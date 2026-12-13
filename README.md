@@ -61,3 +61,44 @@ En el formulari de creació de compte, `RegisterActivity` envia els quatre camps
 Abans d'integrar MVVM, s'han resolt els punts pendents de l'activitat anterior:
 * **Llista dinàmica real:** `ProductoAdapter` treballa ara amb una `MutableList<Producto>` permetent afegir, modificar i eliminar productes en temps real, connectant el botó d'edició amb `EditItemActivity` mitjançant `ActivityResultLauncher`.
 * **Navegació i recursos:** S'ha eliminat el *Navigation Drawer* innecessari, s'ha migrat a l'API oficial `androidx.core:core-splashscreen`, s'ha creat un layout propi per a `PreferencesFragment` i s'han extret els textos literals a `strings.xml` afegint etiquetes accessibles `contentDescription`.
+
+
+
+
+# SupperApplication — Gestión de Productos y Filtros Multicriterio (Act. 07.2)
+
+Aplicación Android desarrollada en Kotlin bajo arquitectura **MVVM** para gestionar una lista de productos alimentarios con sus valores nutricionales, permitiendo añadir, editar, eliminar y filtrar ítems en tiempo real.
+
+---
+
+## Arquitectura y Clases Principales (489-RA2)
+
+### 1. `ProductoAdapter` y `ProductoViewHolder`
+- **`ProductoAdapter`**: Extiende de `RecyclerView.Adapter<ProductoViewHolder>()` y conecta la lista observable de productos con el `RecyclerView`:
+  - `onCreateViewHolder()`: Infla la plantilla XML de cada tarjeta (`item_producto.xml`) mediante `LayoutInflater` y crea una instancia de `ProductoViewHolder`.
+  - `onBindViewHolder()`: Vincula los datos de cada `Producto` (nombre, precio, proteínas, calorías) con las vistas de la fila, asigna las descripciones de accesibilidad dinámicas y delega los eventos de clic (`onEditarClick` y `onEliminarClick`) al `HomeFragment`.
+  - `getItemCount()`: Devuelve el número total de productos visibles tras aplicar los filtros.
+  - `setProductos()`: Actualiza la lista interna del adaptador y notifica los cambios con `notifyDataSetChanged()`.
+- **`ProductoViewHolder`**: Almacena las referencias a las vistas de cada ítem (`tvNombreProducto`, `tvPrecioProducto`, `tvProteinasProducto`, `tvCaloriasProducto`, `btnEditarProducto`, `btnBorrarProducto`), optimizando el reciclaje de vistas durante el desplazamiento y evitando llamadas repetidas a `findViewById()`.
+
+### 2. `ProductosViewModel` y Edición (`EditItemActivity`)
+- **`ProductosViewModel`**: Centraliza el estado de la aplicación y la lógica de negocio para garantizar la separación de responsabilidades y sobrevivir a cambios de configuración:
+  - Mantiene una lista maestra privada (`llistaCompleta`) con todos los productos registrados.
+  - Expone un `LiveData<List<Producto>>` (`productos`) observado por `HomeFragment` para actualizar el `RecyclerView` automáticamente tras cualquier operación (`afegirProducte`, `actualitzarProducte`, `eliminarProducte` o cambio de filtros).
+- **`EditItemActivity`**: Recibe los atributos del producto seleccionado mediante `Intent` (`EXTRA_ID`, `EXTRA_NOMBRE`, `EXTRA_PRECIO`, `EXTRA_PROTEINAS`, `EXTRA_CALORIAS`, `EXTRA_SUPERMERCADO`), precarga los campos en el formulario (incluyendo el selector `Spinner` de supermercado) y devuelve los datos actualizados mediante `ActivityResultContracts.StartActivityForResult()`.
+
+### 3. Lógica de Filtros Multicriterio (489-RA2)
+El filtrado dinámico combina **cuatro criterios simultáneos** evaluados mediante conjunción lógica (`&&`) sobre `llistaCompleta` dentro de `aplicarFiltres()`:
+1. **Búsqueda por texto (`SearchView`)**: Filtra por coincidencia parcial en el nombre del producto ignorando mayúsculas y minúsculas (`contains(filtreText, ignoreCase = true)`).
+2. **Filtro por supermercado (`Button`)**: Permite filtrar por *Mercadona*, *Carrefour*, *Lidl* o mostrar *Tots* al pulsar de nuevo el botón activo.
+3. **Mínimo de proteínas (`SeekBar`)**: Extrae el valor numérico del campo formateado (ej. `"35g"` → `35`) y muestra los productos con `protNum >= filtreProteinaMin`.
+4. **Máximo de calorías (`SeekBar`)**: Extrae el valor numérico de las kilocalorías y muestra los productos con `kcalNum <= filtreCaloriesMax`.
+
+Cada interacción en cualquiera de los controles actualiza su variable de estado mediante `actualitzarFiltres()` y recalcula la lista filtrada sin perder los criterios restantes.
+
+---
+
+## Accesibilidad y Usabilidad (1708-RA3)
+- **Descripciones dinámicas (`contentDescription`)**: En `onBindViewHolder()` se asignan descripciones parametrizadas desde `strings.xml` (`%1$s`) a los botones de edición y borrado de cada tarjeta (indicando el nombre exacto del producto) y al botón flotante de añadir (`+`), mejorando la compatibilidad con lectores de pantalla como **TalkBack**.
+- **Áreas táctiles mínimas de `48dp`**: Todos los botones, campos de edición (`EditText`), selectores (`Spinner`), barras de búsqueda (`SearchView`) y controles deslizantes (`SeekBar`) definen `android:minHeight="48dp"` (y `android:minWidth="48dp"` en botones de acción) para facilitar la interacción táctil.
+- **Centralización de textos en `strings.xml`**: Todos los literales de interfaz, etiquetas, sugerencias (*hints*) y mensajes de error/confirmación están definidos en `res/values/strings.xml`, evitando textos escritos directamente en código o XML.
