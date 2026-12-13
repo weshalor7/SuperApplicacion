@@ -8,6 +8,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.EditText
+import android.widget.ImageView
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -15,6 +17,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.SearchView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -69,7 +72,7 @@ class HomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        viewModel = androidx.lifecycle.ViewModelProvider(requireActivity())[ProductosViewModel::class.java]
+        viewModel = ViewModelProvider(requireActivity())[ProductosViewModel::class.java]
 
         // 1. Configurar RecyclerView i Adapter primer per evitar errors d'inicialització
         recyclerView = view.findViewById(R.id.rvListaProductos)
@@ -103,8 +106,21 @@ class HomeFragment : Fragment() {
             productoAdapter.setProductos(listaFiltrada)
         }
 
-        // 3. Buscador per text connectat al filtre del ViewModel
+        // 3. Buscador per text connectat al filtre del ViewModel i estilitzat en blanc
         val svBuscar = view.findViewById<SearchView>(R.id.svBuscarProducto)
+        val blanco = ContextCompat.getColor(requireContext(), R.color.blanco)
+        val grisTexto = ContextCompat.getColor(requireContext(), R.color.gris_texto)
+
+        val searchEditText = svBuscar.findViewById<EditText>(androidx.appcompat.R.id.search_src_text)
+        searchEditText.setTextColor(blanco)
+        searchEditText.setHintTextColor(grisTexto)
+
+        val searchIcon = svBuscar.findViewById<ImageView>(androidx.appcompat.R.id.search_mag_icon)
+        searchIcon.setColorFilter(blanco)
+
+        val closeIcon = svBuscar.findViewById<ImageView>(androidx.appcompat.R.id.search_close_btn)
+        closeIcon.setColorFilter(blanco)
+
         svBuscar.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
             override fun onQueryTextSubmit(query: String?): Boolean {
                 viewModel.actualitzarFiltres(text = query.orEmpty())
@@ -134,7 +150,6 @@ class HomeFragment : Fragment() {
         val tvCalorias = view.findViewById<TextView>(R.id.tvCalorias)
         val sbCalorias = view.findViewById<SeekBar>(R.id.sbCalorias)
 
-        // Inicialitzem el SeekBar de proteïna a 0 (mínim) i el de calories a 1000 (màxim)
         sbProteina.progress = 0
         sbCalorias.progress = 1000
         tvProteina.text = getString(R.string.formato_slider_proteina, sbProteina.progress)
