@@ -12,9 +12,9 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.widget.SearchView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -25,8 +25,7 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton
  */
 class HomeFragment : Fragment() {
 
-    private val viewModel: ProductosViewModel by activityViewModels()
-
+    private lateinit var viewModel: ProductosViewModel
     private lateinit var btnMercadona: Button
     private lateinit var btnCarrefour: Button
     private lateinit var btnLidl: Button
@@ -103,7 +102,21 @@ class HomeFragment : Fragment() {
             productoAdapter.setProductos(listaFiltrada)
         }
 
-        // 3. Botons de supermercat (si es torna a prémer el mateix, mostra "Tots")
+        // 3. Buscador per text connectat al filtre del ViewModel
+        val svBuscar = view.findViewById<SearchView>(R.id.svBuscarProducto)
+        svBuscar.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
+            override fun onQueryTextSubmit(query: String?): Boolean {
+                viewModel.actualitzarFiltres(text = query.orEmpty())
+                return true
+            }
+
+            override fun onQueryTextChange(newText: String?): Boolean {
+                viewModel.actualitzarFiltres(text = newText.orEmpty())
+                return true
+            }
+        })
+
+        // 4. Botons de supermercat (si es torna a prémer el mateix, mostra "Tots")
         btnMercadona = view.findViewById(R.id.btnMercadona)
         btnCarrefour = view.findViewById(R.id.btnCarrefour)
         btnLidl = view.findViewById(R.id.btnLidl)
@@ -114,7 +127,7 @@ class HomeFragment : Fragment() {
         btnCarrefour.setOnClickListener { alternarSupermercado("Carrefour") }
         btnLidl.setOnClickListener { alternarSupermercado("Lidl") }
 
-        // 4. Sliders dinàmics de proteïna i calories connectats al filtre del ViewModel
+        // 5. Sliders dinàmics de proteïna i calories connectats al filtre del ViewModel
         val tvProteina = view.findViewById<TextView>(R.id.tvProteina)
         val sbProteina = view.findViewById<SeekBar>(R.id.sbProteina)
         val tvCalorias = view.findViewById<TextView>(R.id.tvCalorias)
@@ -144,7 +157,7 @@ class HomeFragment : Fragment() {
             override fun onStopTrackingTouch(seekBar: SeekBar?) {}
         })
 
-        // 5. Botó flotant (+) per afegir un nou producte a la llista
+        // 6. Botó flotant (+) per afegir un nou producte a la llista
         val fabAfegir = view.findViewById<FloatingActionButton>(R.id.fabAfegirProducte)
         fabAfegir.setOnClickListener {
             val superNou = if (supermercadoActual == "Tots") "Carrefour" else supermercadoActual

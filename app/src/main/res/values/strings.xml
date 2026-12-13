@@ -101,7 +101,7 @@
     <string name="msg_producte_afegit">Producte afegit a la llista</string>
     <string name="msg_producte_eliminat">Producte eliminat: %1$s</string>
     <string name="msg_producte_actualitzat">Producte actualitzat: %1$s</string>
-
-
+    <string name="error_nom_buit">El nom no pot estar buit</string>
+    <string name="hint_cercar_producte">Cercar producte per nom...</string>
 
 </resources>
