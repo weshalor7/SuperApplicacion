@@ -53,7 +53,7 @@
     <string name="hint_item_calories">Calories (kcal)</string>
     <string name="hint_item_price">Preu (€)</string>
     <string name="btn_save">Desar</string>
-    <!-- TODO: Remove or change this placeholder text -->
+
     <string name="hello_blank_fragment">Hello blank fragment</string>
     <string name="navigation_drawer_open">Abrir menú de navegación</string>
     <string name="navigation_drawer_close">Cerrar menú de navegación</string>
@@ -63,9 +63,9 @@
     <string name="desc_editar_producto">Editar %1$s</string>
     <string name="desc_borrar_producto">Esborrar %1$s</string>
     <string name="msg_producto_eliminado">Producte eliminat: %1$s</string>
-
     <string name="msg_producto_actualizado">Producte actualitzat: %1$s</string>
     <string name="msg_producto_afegit">Nou producte afegit a la llista</string>
+
     <string name="formato_slider_proteina">Proteïna: %1$d g</string>
     <string name="formato_slider_calorias">Calories: %1$d Kcal</string>
     <string name="mercadona">Mercadona</string>
@@ -87,6 +87,10 @@
     <string name="guardar_canvis">Guardar canvis</string>
     <string name="cancel_lar">Cancel·lar</string>
 
+    <!-- Supermercat a EditItemActivity -->
+    <string name="supermercat">Supermercat</string>
+    <string name="cd_selector_supermercat">Selector de supermercat del producte</string>
+
     <!-- Errors de validació Login i Registre -->
     <string name="err_username_buit">El nom d\'usuari no pot estar buit</string>
     <string name="err_email_buit">El correu no pot estar buit</string>
@@ -98,10 +102,10 @@
     <string name="msg_registre_ok">Registre completat! Ara inicia sessió</string>
     <string name="msg_login_ok">Sessió iniciada correctament</string>
 
+    <!-- Missatges CRUD i Cercador -->
     <string name="msg_producte_afegit">Producte afegit a la llista</string>
     <string name="msg_producte_eliminat">Producte eliminat: %1$s</string>
     <string name="msg_producte_actualitzat">Producte actualitzat: %1$s</string>
     <string name="error_nom_buit">El nom no pot estar buit</string>
     <string name="hint_cercar_producte">Cercar producte per nom...</string>
-
 </resources>
